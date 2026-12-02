@@ -1,129 +1,100 @@
 # Getting Started with OpenCode Skills
 
+## Prerequisites
+
+- OpenCode installed and working.
+- A model provider configured in OpenCode.
+- Git (recommended) or a way to copy the repository files.
+
 ## Installation
 
-### Method 1: Clone into your project (Recommended)
+### Recommended: copy the bundled `.opencode` directory
+
+Run these commands from the root of the project where you want to use the skills:
 
 ```bash
-cd /path/to/your/project
-git clone https://github.com/your-username/opencode-skills.git .opencode
+git clone https://github.com/Adhamxon/opencode-ultimate-skills.git
+cp -R opencode-ultimate-skills/.opencode ./
 ```
 
-### Method 2: Manual setup
+This repository stores its OpenCode configuration inside its own `.opencode/` directory. Cloning the repository itself directly into `./.opencode` would create an unwanted nested path (`./.opencode/.opencode/`), so use the copy method above.
 
-```bash
-# Copy the .opencode folder into your project root
-cp -r Opencode_skills/.opencode /path/to/your/project/.opencode
-```
+### If the project already has `.opencode/`
 
-### Method 3: Merge with existing config
+Do not overwrite the existing configuration blindly. Merge the following directories:
 
-If you already have an `.opencode` folder:
+1. `.opencode/skills/`
+2. `.opencode/agents/`
+3. `.opencode/commands/`
 
-1. Copy the `skills/` directory into your existing `.opencode/`
-2. Merge the `agents/` and `commands/` directories
-3. Review `opencode.json` and adapt settings to your needs
+Review `.opencode/opencode.json` and merge only the settings you intend to use. Preserve project-specific model, provider, permission, and MCP settings.
 
-## Verifying Installation
+## Verify the installation
 
-1. Open a terminal in your project directory
-2. Run `opencode`
-3. You should see the default agent (`fullstack-dev`) active
-4. Type `/help` to see available commands
+1. Open a terminal at the project root.
+2. Start OpenCode with `opencode`.
+3. Use `/help` to inspect commands recognized by your installed OpenCode version.
+4. Ask OpenCode to use a specific agent, for example: `Use the code-reviewer agent to review the current changes.`
+5. Give a small, non-destructive task to verify skill discovery before using the collection on production code.
 
-## First Steps
+## Agents
 
-### 1. Try the agents
+The repository includes nine agents: `fullstack-dev`, `code-reviewer`, `devops-engineer`, `tdd-developer`, `architect`, `security-auditor`, `qa-engineer`, `bug-hunter`, and `designer`. See [Agents Reference](AGENTS_REFERENCE.md).
 
-Ask OpenCode to switch agents:
+## Commands
 
-```
-Use the code-reviewer agent to review the current codebase
-```
-
-### 2. Run commands
-
-```
-/review
-/test
-/security
-```
-
-### 3. Leverage skills
-
-Skills are automatically loaded. When you work on a relevant task, the corresponding skill activates. For example:
-
-- Working with Google Cloud → GCP skills activate
-- Writing tests → TDD skill activates
-- Creating UI → Design skills activate
+The configuration registers 17 commands: `/analyze`, `/arch`, `/audit`, `/build`, `/debug`, `/deploy`, `/design`, `/docs`, `/fix`, `/generate`, `/learn`, `/optimize`, `/refactor`, `/review`, `/security`, `/tdd`, and `/test`. See [Commands Reference](COMMANDS_REFERENCE.md).
 
 ## Customization
 
-### Modifying an agent
+### Modify an agent
 
-Edit the file `.opencode/agents/<agent-name>.md` and restart OpenCode:
+Edit the corresponding file in `.opencode/agents/`. If the same agent is also configured inline in `.opencode/opencode.json`, keep both definitions consistent and verify the configuration against the OpenCode version you use.
 
-```markdown
----
-description: Updated description
-mode: subagent
-model: anthropic/claude-sonnet-4-6
-permission:
-  edit: allow
-  bash: ask
----
+### Add a skill
 
-Updated prompt instructions...
-```
-
-### Adding a new skill
-
-Create `.opencode/skills/my-skill/SKILL.md`:
+Create `.opencode/skills/<skill-name>/SKILL.md` with a unique directory/name pair and frontmatter containing at least `name` and `description`:
 
 ```markdown
 ---
 name: my-skill
-description: What this skill does and when to trigger it.
+description: Describe what the skill does and when it should be used.
 ---
 
 # My Skill
 
-Instructions for the AI model.
+Instructions for the agent.
 ```
 
-### Enabling MCP servers
+Run `python scripts/validate_catalog.py` from the repository root after adding or changing skills.
 
-Edit `.opencode/opencode.json`:
+### Enable an MCP server
 
-```json
-{
-  "mcp": {
-    "playwright": {
-      "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp"],
-      "enabled": true
-    }
-  }
-}
-```
+MCP servers are disabled in the supplied configuration. Before enabling one, verify the server's official endpoint, publisher, authentication requirements, tool permissions, and data-sharing behavior. Enable only the server you need.
+
+## Security checklist before use
+
+- Review global and agent-level permissions. The default configuration allows editing for some agents.
+- Do not run deployment workflows against production without inspecting the plan and receiving explicit approval.
+- Do not store credentials in skill files, command arguments, or committed configuration.
+- Review third-party skill instructions for unexpected shell commands, network access, secret collection, or instructions that attempt to override the user's intent.
+- Test new skills in a disposable project before using them in a sensitive codebase.
 
 ## Troubleshooting
 
-### OpenCode doesn't see my skills
+### Skills are not discovered
 
-- Verify the `.opencode/skills/` directory exists in your project root
-- Each skill must be in its own subdirectory with a `SKILL.md` file
-- Check that `opencode.json` has `"skills": { "paths": [".opencode/skills"] }`
-- Restart OpenCode after making changes
+- Confirm that `.opencode/skills/<skill-name>/SKILL.md` exists relative to the project root.
+- Confirm the `skills.paths` setting in `.opencode/opencode.json` points to `.opencode/skills`.
+- Check frontmatter syntax and ensure each skill has a unique `name`.
+- Restart OpenCode and inspect its diagnostics/logs for configuration errors.
 
-### Config validation errors
+### Commands or agents are missing
 
-Use the escape hatches to fix broken config:
+- Confirm the corresponding Markdown files exist in `.opencode/commands/` or `.opencode/agents/`.
+- Confirm inline registrations and file-based definitions do not conflict.
+- Check `/help` and the documentation for the OpenCode version actually installed.
 
-```bash
-# Skip project config and start with global config only
-OPENCODE_DISABLE_PROJECT_CONFIG=1 opencode
+### Configuration validation errors
 
-# Load an alternate config
-OPENCODE_CONFIG=/path/to/backup.json opencode
-```
+Back up the current config before changing it. Consult the official OpenCode configuration documentation for the exact schema supported by your installed version; do not use environment-variable workarounds unless they are documented for that version.
